@@ -13,4 +13,7 @@ return [
     'division_order' => ['MSSD', 'AFMD', 'CPD', 'IDD', 'SDD', 'JOCOS'],
     // true shows the real error text in API responses. Keep false when others use the system.
     'debug' => false,
+    // Optional: folder for "Save a copy on the server" and cron backups. Keep it OUTSIDE the web folder.
+    'backup_dir'  => '/home/forge/eap-backups',   // XAMPP example: 'C:/xampp/eap-backups'
+    'backup_keep' => 14,                          // how many saved backups to keep
 ];

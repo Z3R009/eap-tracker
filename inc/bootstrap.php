@@ -131,6 +131,7 @@ function page_header(string $title, string $active = ''): void
             $links['users'] = ['users.php', 'Users'];
             $links['employees'] = ['employees.php', 'Employees'];
             $links['audit'] = ['audit.php', 'History'];
+            $links['backup'] = ['backup.php', 'Backup'];
         }
         if (cfg('public_view') !== false) {
             $links['public'] = ['view.php', 'Public page'];
