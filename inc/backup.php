@@ -12,6 +12,31 @@ function backup_dump($out): void
     fwrite($out, "SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\nSET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n\n");
 
     $tables = $pdo->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN);
+
+    // Parents first, so the dump restores even when the importer ignores FOREIGN_KEY_CHECKS=0.
+    $deps = [];
+    $fk = $pdo->query('SELECT TABLE_NAME AS t, REFERENCED_TABLE_NAME AS r FROM information_schema.KEY_COLUMN_USAGE
+                       WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL');
+    foreach ($fk as $d) {
+        $deps[$d['t']][] = $d['r'];
+    }
+    $order = [];
+    $seen = [];
+    $visit = function (string $t) use (&$visit, &$order, &$seen, $deps): void {
+        if (isset($seen[$t])) {
+            return;
+        }
+        $seen[$t] = true;
+        foreach ($deps[$t] ?? [] as $parent) {
+            $visit($parent);
+        }
+        $order[] = $t;
+    };
+    foreach ($tables as $t) {
+        $visit($t);
+    }
+    $tables = array_values(array_intersect($order, $tables));
+
     foreach ($tables as $t) {
         $create = $pdo->query('SHOW CREATE TABLE ' . $q($t))->fetch(PDO::FETCH_NUM)[1];
         fwrite($out, 'DROP TABLE IF EXISTS ' . $q($t) . ";\n" . $create . ";\n\n");
