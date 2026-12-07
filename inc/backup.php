@@ -39,6 +39,8 @@ function backup_dump($out): void
 
     foreach ($tables as $t) {
         $create = $pdo->query('SHOW CREATE TABLE ' . $q($t))->fetch(PDO::FETCH_NUM)[1];
+        // MySQL 8 collations (utf8mb4_0900_*) don't exist on MariaDB/XAMPP. general_ci works on both.
+        $create = preg_replace('/utf8mb4_0900_\w+/', 'utf8mb4_general_ci', $create);
         fwrite($out, 'DROP TABLE IF EXISTS ' . $q($t) . ";\n" . $create . ";\n\n");
 
         $rows = $pdo->query('SELECT * FROM ' . $q($t));
